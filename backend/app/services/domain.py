@@ -153,8 +153,15 @@ class DomainService:
             active = project.archived_at is None and parent_active
             parent_manager = admin or org_roles.get(project.organization_id) == "manager"
             manager = parent_manager or project_roles.get(project.id) == "manager"
-            result = ProjectResponse.model_validate(project)
-            result.organization_slug = parent.slug if parent is not None else ""
+            result = ProjectResponse(
+                id=project.id,
+                organization_id=project.organization_id,
+                organization_slug=parent.slug if parent is not None else "",
+                name=project.name,
+                slug=project.slug,
+                description=project.description,
+                archived_at=project.archived_at,
+            )
             result.capabilities = {
                 "edit": active and manager,
                 "manage_members": active and manager,

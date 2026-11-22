@@ -58,6 +58,12 @@ async def test_create_organization_project_status_and_task(
     headers = await authenticate(client, user_ids[0])
     organization = await create_organization(client, headers, "Acme")
     project = await create_project(client, headers, organization["id"], "Tracker")
+    projects_response = await client.get(
+        f"/api/organizations/{organization['id']}/projects", headers=headers
+    )
+    assert projects_response.status_code == 200
+    assert projects_response.json()["items"][0]["organization_slug"] == organization["slug"]
+    assert projects_response.json()["items"][0]["slug"] == project["slug"]
     project_status = await create_status(client, headers, project["id"], "Backlog")
 
     response = await client.post(
