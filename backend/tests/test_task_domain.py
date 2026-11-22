@@ -72,6 +72,33 @@ async def test_create_organization_project_status_and_task(
     assert response.json()["slug"] == "TRA-1"
 
 
+async def test_task_reference_requires_task_read_access(
+    client: AsyncClient, user_ids: tuple[UUID, UUID]
+) -> None:
+    headers = await authenticate(client, user_ids[0])
+    outsider_headers = await authenticate(client, user_ids[1])
+    organization = await create_organization(client, headers, "Reference Org")
+    project = await create_project(client, headers, organization["id"], "Reference Project")
+    status = await create_status(client, headers, project["id"], "Ready")
+    task_response = await client.post(
+        f"/api/projects/{project['id']}/tasks",
+        json={"title": "Linked task", "status_id": status["id"]},
+        headers=headers,
+    )
+    assert task_response.status_code == 201
+
+    reference = (
+        f"/api/task-references/{organization['slug']}/{project['slug']}"
+        f"/{task_response.json()['slug']}"
+    )
+    resolved = await client.get(reference, headers=headers)
+    denied = await client.get(reference, headers=outsider_headers)
+
+    assert resolved.status_code == 200
+    assert resolved.json()["id"] == task_response.json()["id"]
+    assert denied.status_code == 404
+
+
 async def test_status_creation_requires_project_owner_and_valid_name(
     client: AsyncClient, user_ids: tuple[UUID, UUID]
 ) -> None:

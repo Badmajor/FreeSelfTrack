@@ -78,6 +78,21 @@ class DomainRepository:
             .execution_options(populate_existing=True)
         )
 
+    async def get_task_by_reference(
+        self, organization_slug: str, project_slug: str, task_slug: str
+    ) -> Task | None:
+        return await self.session.scalar(
+            select(Task)
+            .join(Project, Project.id == Task.project_id)
+            .join(Organization, Organization.id == Project.organization_id)
+            .options(selectinload(Task.assignee).selectinload(User.profile))
+            .where(
+                Organization.slug == organization_slug,
+                Project.slug == project_slug,
+                Task.slug == task_slug,
+            )
+        )
+
     async def list_due_tasks(self, current_date: date, limit: int) -> list[Task]:
         delivered = exists().where(
             DeadlineNotificationDelivery.task_id == Task.id,

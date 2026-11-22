@@ -9,7 +9,7 @@ import { type Organization } from "../api";
 import { createTestQueryClient, jsonResponse } from "./test-utils";
 
 const admin = { id: "admin", email: "admin@example.com", is_active: true, is_system_admin: true };
-const org: Organization = { id: "one", name: "First organization", description: "Original description", archived_at: null,
+const org: Organization = { id: "one", name: "First organization", slug: "first-organization-11111111", description: "Original description", archived_at: null,
   capabilities: { edit: true, archive: true, manage_members: true, view_audit: true } };
 const second = { ...org, id: "two", name: "Second organization" };
 const page = (items: unknown[], next_cursor: string | null = null) => ({ items, next_cursor });

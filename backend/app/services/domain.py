@@ -4,7 +4,7 @@ import json
 import re
 from datetime import UTC, datetime
 from typing import Literal
-from uuid import UUID
+from uuid import UUID, uuid4
 
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -20,6 +20,7 @@ from app.models import (
     TaskHistory,
     TaskLink,
     User,
+    resource_slug,
 )
 from app.repositories.administration import AdministrationRepository
 from app.repositories.archive import ArchiveRepository
@@ -153,6 +154,7 @@ class DomainService:
             parent_manager = admin or org_roles.get(project.organization_id) == "manager"
             manager = parent_manager or project_roles.get(project.id) == "manager"
             result = ProjectResponse.model_validate(project)
+            result.organization_slug = parent.slug if parent is not None else ""
             result.capabilities = {
                 "edit": active and manager,
                 "manage_members": active and manager,
@@ -321,7 +323,13 @@ class DomainService:
         await MembershipService(self.session).lock(user_id)
         if not await self.administration.can_manage(user_id):
             raise AdministrativeError(403, "permission_denied", "System administrator required")
-        organization = Organization(name=data.name, description=data.description)
+        organization_id = uuid4()
+        organization = Organization(
+            id=organization_id,
+            name=data.name,
+            slug=resource_slug(data.name, organization_id),
+            description=data.description,
+        )
         self.session.add(organization)
         await self.session.flush()
         AdministrativeAuditService(self.session).record(
@@ -418,9 +426,12 @@ class DomainService:
         memberships = MembershipService(self.session)
         await memberships.lock(user_id)
         await memberships.resource(user_id, "organization", data.organization_id, mutate=True)
+        project_id = uuid4()
         project = Project(
+            id=project_id,
             organization_id=data.organization_id,
             name=data.name,
+            slug=resource_slug(data.name, project_id),
             description=data.description,
         )
         self.session.add(project)
@@ -848,6 +859,16 @@ class DomainService:
 
     async def get_task_response(self, user_id: UUID, task_id: UUID) -> TaskResponse:
         return await self._task_response(await self.get_task(user_id, task_id), user_id=user_id)
+
+    async def resolve_task_reference(
+        self, user_id: UUID, organization_slug: str, project_slug: str, task_slug: str
+    ) -> TaskResponse:
+        task = await self.repository.get_task_by_reference(
+            organization_slug, project_slug, task_slug
+        )
+        if task is None or not await self.access.can_read_task(user_id, task.id):
+            raise NotFoundError("Task not found")
+        return await self._task_response(task, user_id=user_id)
 
     async def update_task(self, user_id: UUID, task_id: UUID, data: TaskUpdate) -> Task:
         await self._lock_active_user(user_id, shared=True)

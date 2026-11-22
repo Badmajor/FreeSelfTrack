@@ -16,6 +16,8 @@ import type { Project } from "../api";
 const project: Project = {
   id: "project-1",
   organization_id: "organization-1",
+  organization_slug: "acme-11111111",
+  slug: "product-22222222",
   capabilities: { create_task: true, edit: true, manage_members: true, manage_workflow: true, archive: true },
   name: "Product",
 };

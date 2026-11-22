@@ -39,6 +39,7 @@ import {
   getMyProfile,
   getProject,
   getTask,
+  resolveTaskReference,
   getUnreadNotificationCount,
   listArchivedStatuses,
   listNotifications,
@@ -81,6 +82,7 @@ export function AuthenticatedApp(props: Props) {
     <Routes>
       <Route element={<AuthenticatedLayout {...props} />}>
         <Route index element={<RootRedirect />} />
+        <Route path="s/:organizationSlug/:projectSlug/:taskSlug" element={<ShortTaskRoute />} />
         <Route path="users/:userId" element={<UserCardPage user={props.user} onSaved={props.onUserSaved} />} />
         <Route path="management/users/new" element={<CreateUserPage user={props.user} />} />
         <Route path="management/users" element={<UsersPage user={props.user} />} />
@@ -134,6 +136,23 @@ export function AuthenticatedApp(props: Props) {
       </Route>
     </Routes>
   );
+}
+
+function ShortTaskRoute() {
+  const { organizationSlug = "", projectSlug = "", taskSlug = "" } = useParams();
+  const navigate = useNavigate();
+  const task = useQuery({
+    queryKey: ["task-reference", organizationSlug, projectSlug, taskSlug],
+    queryFn: () => resolveTaskReference(organizationSlug, projectSlug, taskSlug),
+    retry: false,
+  });
+  useEffect(() => {
+    if (task.data) {
+      navigate(`/projects/${task.data.project_id}/kanban/tasks/${task.data.id}`, { replace: true });
+    }
+  }, [navigate, task.data]);
+  if (task.isError) return <NotFoundResource label="Task" />;
+  return <PageState>Opening task...</PageState>;
 }
 
 function AuthenticatedLayout({ user, onSignOut }: Props) {

@@ -18,6 +18,7 @@ from app.models.domain import (
     TaskWatcher,
     User,
     UserProfile,
+    resource_slug,
 )
 from app.models.email_change import EmailChangeRequest as EmailChangeRequest
 from app.models.registration import PendingRegistration as PendingRegistration
@@ -37,6 +38,7 @@ __all__ = [
     "Notification",
     "User",
     "UserProfile",
+    "resource_slug",
 ]
 
 from app.models.chat import Attachment, Comment, CommentMention

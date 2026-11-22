@@ -456,6 +456,22 @@ async def get_task(
     return await translate_errors(service(session).get_task_response)(user_id, task_id)
 
 
+@router.get(
+    "/task-references/{organization_slug}/{project_slug}/{task_slug}",
+    response_model=TaskResponse,
+)
+async def resolve_task_reference(
+    organization_slug: str,
+    project_slug: str,
+    task_slug: str,
+    user_id: UUID = Depends(current_user_id),
+    session: AsyncSession = Depends(get_session),
+) -> Any:
+    return await translate_errors(service(session).resolve_task_reference)(
+        user_id, organization_slug, project_slug, task_slug
+    )
+
+
 @router.patch("/tasks/{task_id}", response_model=TaskResponse)
 async def update_task(
     task_id: UUID,

@@ -10,6 +10,8 @@ import type { Project } from "../api";
 const project: Project = {
   id: "project-1",
   organization_id: "organization-1",
+  organization_slug: "acme-11111111",
+  slug: "product-22222222",
   capabilities: { create_task: true, edit: true, manage_members: true, manage_workflow: true, archive: true },
   name: "Product",
 };
@@ -83,6 +85,7 @@ function renderView() {
 afterEach(() => {
   cleanup();
   vi.restoreAllMocks();
+  Reflect.deleteProperty(navigator, "clipboard");
   window.localStorage.clear();
 });
 
@@ -108,6 +111,35 @@ describe("KanbanView", () => {
     expect(
       screen.queryByRole("combobox", { name: "Status for task-1" }),
     ).not.toBeInTheDocument();
+  });
+
+  it("copies the composed short task link from the task identifier", async () => {
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    Object.defineProperty(navigator, "clipboard", {
+      configurable: true,
+      value: { writeText },
+    });
+    vi.stubGlobal(
+      "fetch",
+      vi.fn((input: string | URL | Request) => {
+        const url = String(input);
+        if (url.includes("/board?")) return Promise.resolve(new Response(JSON.stringify(board), { status: 200 }));
+        if (url.endsWith("/tasks/task-1")) return Promise.resolve(new Response(JSON.stringify(board.columns[0].tasks[0]), { status: 200 }));
+        if (url.includes("/comments?")) return Promise.resolve(new Response(JSON.stringify({ comments: [], has_more: false }), { status: 200 }));
+        if (url.includes("/watchers")) return Promise.resolve(new Response(JSON.stringify([]), { status: 200 }));
+        if (url.includes("/participants")) return Promise.resolve(new Response(JSON.stringify(participantPage([])), { status: 200 }));
+        return Promise.resolve(new Response(JSON.stringify({ entries: [], next_cursor: null }), { status: 200 }));
+      }),
+    );
+
+    renderView();
+    await userEvent.click(await screen.findByRole("article", { name: "Open task task-1" }));
+    await userEvent.click(await screen.findByRole("button", { name: "PRO-1" }));
+
+    expect(writeText).toHaveBeenCalledWith(
+      `${window.location.origin}/s/acme-11111111/product-22222222/PRO-1`,
+    );
+    expect(await screen.findByRole("status")).toHaveTextContent("Task link copied");
   });
 
   it("updates a task status through the task drawer", async () => {

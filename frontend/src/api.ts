@@ -29,6 +29,7 @@ export type Organization = {
   id: string;
   capabilities?: Record<string, boolean>;
   name: string;
+  slug: string;
   description?: string | null;
   archived_at?: string | null;
 };
@@ -36,8 +37,10 @@ export type Organization = {
 export type Project = {
   id: string;
   organization_id: string;
+  organization_slug: string;
   capabilities?: Record<string, boolean>;
   name: string;
+  slug: string;
   description?: string | null;
   archived_at?: string | null;
 };
@@ -686,6 +689,10 @@ export function getAttachment(id: string, preview = false): Promise<Blob> {
 }
 export function getProject(id: string): Promise<Project> {
   return request<Project>(`/projects/${id}`);
+}
+
+export function resolveTaskReference(organizationSlug: string, projectSlug: string, taskSlug: string): Promise<Task> {
+  return request<Task>(`/task-references/${encodeURIComponent(organizationSlug)}/${encodeURIComponent(projectSlug)}/${encodeURIComponent(taskSlug)}`);
 }
 
 export type UserCard = {

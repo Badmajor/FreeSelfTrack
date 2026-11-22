@@ -141,6 +141,7 @@ class OrganizationResponse(BaseModel):
 
     id: UUID
     name: str
+    slug: str
     description: str | None = None
     archived_at: datetime | None = None
 
@@ -172,7 +173,9 @@ class ProjectResponse(BaseModel):
 
     id: UUID
     organization_id: UUID
+    organization_slug: str
     name: str
+    slug: str
     description: str | None = None
     archived_at: datetime | None = None
 

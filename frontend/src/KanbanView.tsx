@@ -268,6 +268,8 @@ export function KanbanView({
           columns={columns}
           projectId={project.id}
           organizationId={project.organization_id}
+          organizationSlug={project.organization_slug}
+          projectSlug={project.slug}
           currentUser={currentUser}
           onOpenLinkedTask={onOpenLinkedTask}
           onStartLinkSelection={onStartLinkSelection}
@@ -603,6 +605,8 @@ type DrawerProps = {
   columns: ColumnState[];
   projectId: string;
   organizationId: string;
+  organizationSlug: string;
+  projectSlug: string;
   currentUser: UserSummary;
   focusCommentId?: string;
   initialActivity?: "chat" | "links" | "history";
@@ -617,6 +621,8 @@ function TaskDrawer({
   columns,
   projectId,
   organizationId,
+  organizationSlug,
+  projectSlug,
   currentUser,
   focusCommentId,
   initialActivity = "chat",
@@ -672,6 +678,7 @@ function TaskDrawer({
     Record<string, boolean>
   >({});
   const [saveError, setSaveError] = useState("");
+  const [copyState, setCopyState] = useState("");
   const canManagePlanning = canWrite;
   const save = useMutation({
     mutationFn: () =>
@@ -762,7 +769,26 @@ function TaskDrawer({
       aria-labelledby="task-drawer-title"
     >
       <div className="drawer-header">
-        <h2 id="task-drawer-title">Task details</h2>
+        <h2 id="task-drawer-title" aria-label="Task details">
+          <button
+            className="task-reference-copy"
+            type="button"
+            title="Copy task link"
+            onClick={() => {
+              const link = `${window.location.origin}/s/${encodeURIComponent(organizationSlug)}/${encodeURIComponent(projectSlug)}/${encodeURIComponent(currentTask.slug)}`;
+              if (!navigator.clipboard?.writeText) {
+                setCopyState("Clipboard access is unavailable");
+                return;
+              }
+              void navigator.clipboard.writeText(link).then(
+                () => setCopyState("Task link copied"),
+                () => setCopyState("Unable to copy task link"),
+              );
+            }}
+          >{currentTask.slug}</button>
+          <span className="visually-hidden">Task details</span>
+        </h2>
+        <span className="visually-hidden" role="status">{copyState}</span>
         <div className="drawer-actions">
           {canWrite && <button
             className="button drawer-save"
@@ -1279,6 +1305,8 @@ export function NotificationTaskPanel({
         }))}
         projectId={task.data.project_id}
         organizationId={project.data?.organization_id ?? ""}
+        organizationSlug={project.data?.organization_slug ?? ""}
+        projectSlug={project.data?.slug ?? ""}
         currentUser={currentUser}
         focusCommentId={commentId}
         initialActivity={initialActivity}

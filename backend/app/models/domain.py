@@ -1,3 +1,4 @@
+import re
 from datetime import UTC, date, datetime
 from typing import Literal
 from uuid import UUID, uuid4
@@ -14,12 +15,18 @@ from sqlalchemy import (
     String,
     Text,
     UniqueConstraint,
+    event,
 )
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db.base import Base
 
 TaskPriority = Literal["low", "normal", "major", "critical"]
+
+
+def resource_slug(name: str, identifier: UUID) -> str:
+    base = "-".join(re.findall(r"[^\W_]+", name.casefold(), flags=re.UNICODE))[:200].strip("-")
+    return f"{base or 'item'}-{identifier.hex}"
 
 
 class User(Base):
@@ -71,6 +78,7 @@ class Organization(Base):
 
     id: Mapped[UUID] = mapped_column(primary_key=True, default=uuid4)
     name: Mapped[str] = mapped_column(String(200))
+    slug: Mapped[str] = mapped_column(String(240), unique=True)
     description: Mapped[str | None] = mapped_column(Text, nullable=True)
     archived_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), index=True)
 
@@ -111,6 +119,7 @@ class Project(Base):
         ForeignKey("organizations.id", ondelete="CASCADE"), index=True
     )
     name: Mapped[str] = mapped_column(String(200))
+    slug: Mapped[str] = mapped_column(String(240))
     description: Mapped[str | None] = mapped_column(Text, nullable=True)
     archived_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), index=True)
 
@@ -119,6 +128,26 @@ class Project(Base):
         back_populates="project", order_by="ProjectStatus.position", cascade="all, delete-orphan"
     )
     tasks: Mapped[list["Task"]] = relationship(back_populates="project")
+
+    __table_args__ = (UniqueConstraint("organization_id", "slug", name="uq_projects_org_slug"),)
+
+
+@event.listens_for(Organization, "before_insert")
+def organization_slug_before_insert(
+    _mapper: object, _connection: object, target: Organization
+) -> None:
+    if not target.id:
+        target.id = uuid4()
+    if not target.slug:
+        target.slug = resource_slug(target.name, target.id)
+
+
+@event.listens_for(Project, "before_insert")
+def project_slug_before_insert(_mapper: object, _connection: object, target: Project) -> None:
+    if not target.id:
+        target.id = uuid4()
+    if not target.slug:
+        target.slug = resource_slug(target.name, target.id)
 
 
 class ProjectTaskSequence(Base):

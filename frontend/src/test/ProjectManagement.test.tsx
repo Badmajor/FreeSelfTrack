@@ -11,7 +11,7 @@ import { createTestQueryClient, jsonResponse } from "./test-utils";
 const admin = { id: "admin", email: "admin@example.com", is_active: true, is_system_admin: true };
 const org = { id: "one", name: "First organization", capabilities: { create_project: true } };
 const otherOrg = { ...org, id: "two", name: "Second organization" };
-const initial: Project = { id: "p", organization_id: "one", name: "First project", description: "Original description", capabilities: { edit: true, archive: true, view_audit: true } };
+const initial: Project = { id: "p", organization_id: "one", organization_slug: "org-11111111", slug: "first-project-22222222", name: "First project", description: "Original description", capabilities: { edit: true, archive: true, view_audit: true } };
 const second = { ...initial, id: "p2", name: "Second project" };
 const other = { ...initial, id: "other", organization_id: "two", name: "Other project" };
 const page = (items: unknown[], next_cursor: string | null = null) => ({ items, next_cursor });

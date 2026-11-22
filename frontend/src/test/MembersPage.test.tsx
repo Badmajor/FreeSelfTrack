@@ -9,8 +9,8 @@ import { createTestQueryClient, jsonResponse } from "./test-utils";
 
 const user = { id: "user", email: "test@example.com", is_active: true };
 const candidate = { id: "candidate", first_name: "Alex", last_name: "Jones", is_active: true };
-const organization = { id: "org", name: "Team", capabilities: { manage_members: true, manage_managers: true } };
-const project = { id: "project", organization_id: "org", name: "Tracker", capabilities: { manage_members: true, manage_managers: false } };
+const organization = { id: "org", name: "Team", slug: "team-11111111", capabilities: { manage_members: true, manage_managers: true } };
+const project = { id: "project", organization_id: "org", organization_slug: "team-11111111", slug: "tracker-22222222", name: "Tracker", capabilities: { manage_members: true, manage_managers: false } };
 const props = { user, organizations: [organization], projects: [project], organizationId: "org", projectId: "", loading: false, error: "", onClose: vi.fn(), onOrganizationChange: vi.fn(), onProjectChange: vi.fn(), onProjectUpdated: vi.fn() };
 function mount(overrides: Partial<typeof props> = {}) {
   return render(<QueryClientProvider client={createTestQueryClient()}><MembersPage {...props} {...overrides} /></QueryClientProvider>);
