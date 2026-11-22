@@ -867,13 +867,21 @@ class DomainService:
     async def get_task_response(self, user_id: UUID, task_id: UUID) -> TaskResponse:
         return await self._task_response(await self.get_task(user_id, task_id), user_id=user_id)
 
-    async def resolve_task_reference(
-        self, user_id: UUID, organization_slug: str, project_slug: str, task_slug: str
+    async def resolve_compact_task_reference(
+        self, user_id: UUID, task_reference: str, task_slug: str
     ) -> TaskResponse:
-        task = await self.repository.get_task_by_reference(
-            organization_slug, project_slug, task_slug
-        )
-        if task is None or not await self.access.can_read_task(user_id, task.id):
+        try:
+            if len(task_reference) != 22:
+                raise ValueError
+            raw_id = base64.urlsafe_b64decode(task_reference + "==")
+            canonical = base64.urlsafe_b64encode(raw_id).decode().rstrip("=")
+            if len(raw_id) != 16 or canonical != task_reference:
+                raise ValueError
+            task_id = UUID(bytes=raw_id)
+        except (ValueError, binascii.Error) as exc:
+            raise NotFoundError("Task not found") from exc
+        task = await self.get_task(user_id, task_id)
+        if task.slug != task_slug:
             raise NotFoundError("Task not found")
         return await self._task_response(task, user_id=user_id)
 

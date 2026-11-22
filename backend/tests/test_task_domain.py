@@ -1,3 +1,4 @@
+import base64
 from uuid import UUID, uuid4
 
 from auth_helpers import authenticated_id, put_member, seed_account, seed_manager, set_system_admin
@@ -93,16 +94,24 @@ async def test_task_reference_requires_task_read_access(
     )
     assert task_response.status_code == 201
 
-    reference = (
-        f"/api/task-references/{organization['slug']}/{project['slug']}"
-        f"/{task_response.json()['slug']}"
+    task_id = UUID(task_response.json()["id"])
+    compact_reference = base64.urlsafe_b64encode(task_id.bytes).decode().rstrip("=")
+    resolved_compact = await client.get(
+        f"/api/task-references/{compact_reference}/{task_response.json()['slug']}",
+        headers=headers,
     )
-    resolved = await client.get(reference, headers=headers)
-    denied = await client.get(reference, headers=outsider_headers)
+    denied_compact = await client.get(
+        f"/api/task-references/{compact_reference}/{task_response.json()['slug']}",
+        headers=outsider_headers,
+    )
+    wrong_slug = await client.get(
+        f"/api/task-references/{compact_reference}/WRONG-999", headers=headers
+    )
 
-    assert resolved.status_code == 200
-    assert resolved.json()["id"] == task_response.json()["id"]
-    assert denied.status_code == 404
+    assert resolved_compact.status_code == 200
+    assert resolved_compact.json()["id"] == task_response.json()["id"]
+    assert denied_compact.status_code == 404
+    assert wrong_slug.status_code == 404
 
 
 async def test_status_creation_requires_project_owner_and_valid_name(

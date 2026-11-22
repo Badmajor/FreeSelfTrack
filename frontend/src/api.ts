@@ -691,8 +691,18 @@ export function getProject(id: string): Promise<Project> {
   return request<Project>(`/projects/${id}`);
 }
 
-export function resolveTaskReference(organizationSlug: string, projectSlug: string, taskSlug: string): Promise<Task> {
-  return request<Task>(`/task-references/${encodeURIComponent(organizationSlug)}/${encodeURIComponent(projectSlug)}/${encodeURIComponent(taskSlug)}`);
+export function compactTaskReference(taskId: string): string {
+  const hex = taskId.replaceAll("-", "");
+  if (!/^[0-9a-f]{32}$/i.test(hex)) throw new Error("Invalid task ID");
+  const bytes = hex.match(/.{2}/g)!.map((value) => Number.parseInt(value, 16));
+  return btoa(String.fromCharCode(...bytes))
+    .replaceAll("+", "-")
+    .replaceAll("/", "_")
+    .replace(/=+$/, "");
+}
+
+export function resolveCompactTaskReference(taskReference: string, taskSlug: string): Promise<Task> {
+  return request<Task>(`/task-references/${encodeURIComponent(taskReference)}/${encodeURIComponent(taskSlug)}`);
 }
 
 export type UserCard = {

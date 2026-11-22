@@ -5,7 +5,7 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { KanbanView } from "../KanbanView";
-import type { Project } from "../api";
+import { compactTaskReference, type Project } from "../api";
 
 const project: Project = {
   id: "project-1",
@@ -113,7 +113,16 @@ describe("KanbanView", () => {
     ).not.toBeInTheDocument();
   });
 
-  it("copies the composed short task link from the task identifier", async () => {
+  it("copies the compact short task link from the task identifier", async () => {
+    const taskId = "6ba2a85b-9966-44cb-bcc3-4e447d7bd8ce";
+    const copyBoard = {
+      ...board,
+      columns: board.columns.map((column, index) =>
+        index === 0
+          ? { ...column, tasks: column.tasks.map((task) => ({ ...task, id: taskId })) }
+          : column,
+      ),
+    };
     const writeText = vi.fn().mockResolvedValue(undefined);
     Object.defineProperty(navigator, "clipboard", {
       configurable: true,
@@ -123,21 +132,21 @@ describe("KanbanView", () => {
       "fetch",
       vi.fn((input: string | URL | Request) => {
         const url = String(input);
-        if (url.includes("/board?")) return Promise.resolve(new Response(JSON.stringify(board), { status: 200 }));
-        if (url.endsWith("/tasks/task-1")) return Promise.resolve(new Response(JSON.stringify(board.columns[0].tasks[0]), { status: 200 }));
+        if (url.includes("/board?")) return Promise.resolve(new Response(JSON.stringify(copyBoard), { status: 200 }));
+        if (url.endsWith(`/tasks/${taskId}`)) return Promise.resolve(new Response(JSON.stringify(copyBoard.columns[0].tasks[0]), { status: 200 }));
         if (url.includes("/comments?")) return Promise.resolve(new Response(JSON.stringify({ comments: [], has_more: false }), { status: 200 }));
-        if (url.includes("/watchers")) return Promise.resolve(new Response(JSON.stringify([]), { status: 200 }));
-        if (url.includes("/participants")) return Promise.resolve(new Response(JSON.stringify(participantPage([])), { status: 200 }));
+        if (url.includes(`/tasks/${taskId}/watchers`)) return Promise.resolve(new Response(JSON.stringify([]), { status: 200 }));
+        if (url.includes(`/tasks/${taskId}/participants`)) return Promise.resolve(new Response(JSON.stringify(participantPage([])), { status: 200 }));
         return Promise.resolve(new Response(JSON.stringify({ entries: [], next_cursor: null }), { status: 200 }));
       }),
     );
 
     renderView();
-    await userEvent.click(await screen.findByRole("article", { name: "Open task task-1" }));
+    await userEvent.click(await screen.findByRole("article", { name: `Open task ${taskId}` }));
     await userEvent.click(await screen.findByRole("button", { name: "PRO-1" }));
 
     expect(writeText).toHaveBeenCalledWith(
-      `${window.location.origin}/s/acme-11111111/product-22222222/PRO-1`,
+      `${window.location.origin}/t/${compactTaskReference(taskId)}/PRO-1`,
     );
     expect(await screen.findByRole("status")).toHaveTextContent("Task link copied");
   });

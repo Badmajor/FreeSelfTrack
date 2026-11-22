@@ -15,6 +15,7 @@ import { Eye, EyeOff, Link2 } from "lucide-react";
 
 import {
   archiveTask,
+  compactTaskReference,
   restoreResource,
   addTaskWatcher,
   createTask,
@@ -775,7 +776,7 @@ function TaskDrawer({
             type="button"
             title="Copy task link"
             onClick={() => {
-              const link = `${window.location.origin}/s/${encodeURIComponent(organizationSlug)}/${encodeURIComponent(projectSlug)}/${encodeURIComponent(currentTask.slug)}`;
+              const link = `${window.location.origin}/t/${compactTaskReference(currentTask.id)}/${encodeURIComponent(currentTask.slug)}`;
               if (!navigator.clipboard?.writeText) {
                 setCopyState("Clipboard access is unavailable");
                 return;

@@ -39,7 +39,7 @@ import {
   getMyProfile,
   getProject,
   getTask,
-  resolveTaskReference,
+  resolveCompactTaskReference,
   getUnreadNotificationCount,
   listArchivedStatuses,
   listNotifications,
@@ -82,7 +82,7 @@ export function AuthenticatedApp(props: Props) {
     <Routes>
       <Route element={<AuthenticatedLayout {...props} />}>
         <Route index element={<RootRedirect />} />
-        <Route path="s/:organizationSlug/:projectSlug/:taskSlug" element={<ShortTaskRoute />} />
+        <Route path="t/:taskReference/:taskSlug" element={<CompactShortTaskRoute />} />
         <Route path="users/:userId" element={<UserCardPage user={props.user} onSaved={props.onUserSaved} />} />
         <Route path="management/users/new" element={<CreateUserPage user={props.user} />} />
         <Route path="management/users" element={<UsersPage user={props.user} />} />
@@ -138,12 +138,12 @@ export function AuthenticatedApp(props: Props) {
   );
 }
 
-function ShortTaskRoute() {
-  const { organizationSlug = "", projectSlug = "", taskSlug = "" } = useParams();
+function CompactShortTaskRoute() {
+  const { taskReference = "", taskSlug = "" } = useParams();
   const navigate = useNavigate();
   const task = useQuery({
-    queryKey: ["task-reference", organizationSlug, projectSlug, taskSlug],
-    queryFn: () => resolveTaskReference(organizationSlug, projectSlug, taskSlug),
+    queryKey: ["compact-task-reference", taskReference],
+    queryFn: () => resolveCompactTaskReference(taskReference, taskSlug),
     retry: false,
   });
   useEffect(() => {

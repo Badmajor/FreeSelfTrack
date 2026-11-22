@@ -12,6 +12,7 @@ import { MemoryRouter } from "react-router-dom";
 import { afterEach, expect, it, vi } from "vitest";
 
 import { AuthenticatedApp } from "../WorkspaceApp";
+import { compactTaskReference } from "../api";
 import {
   createTestQueryClient,
   jsonResponse,
@@ -218,5 +219,38 @@ it("opens a notification on the addressable task route", async () => {
   expect(screen.getByRole("tab", { name: "Links" })).toHaveAttribute(
     "aria-selected",
     "true",
+  );
+});
+
+it("resolves the compact task URL and opens the task drawer", async () => {
+  const taskId = "6ba2a85b-9966-44cb-bcc3-4e447d7bd8ce";
+  const task = { ...makeTask(), id: taskId };
+  const reference = compactTaskReference(taskId);
+  const fetchMock = vi.fn((input: string | URL | Request) => {
+    const url = String(input);
+    if (url.endsWith(`/task-references/${reference}/${task.slug}`)) return jsonResponse(task);
+    if (url.endsWith(`/tasks/${taskId}`)) return jsonResponse(task);
+    if (url.endsWith("/projects/project-1")) return jsonResponse(project);
+    if (url.includes("/projects/project-1/board?")) return jsonResponse(makeBoard(task));
+    if (url.includes("/organizations/") && url.includes("/members")) return jsonResponse({ items: [], next_cursor: null });
+    if (url.includes("/projects/project-1/members")) return jsonResponse(membershipPage([user]));
+    if (url.includes("/comments?")) return jsonResponse({ comments: [], has_more: false });
+    if (url.includes("/watchers")) return jsonResponse([]);
+    if (url.includes("/participants")) return jsonResponse({ items: [], next_cursor: null });
+    return jsonResponse({ entries: [], next_cursor: null });
+  });
+  vi.stubGlobal("fetch", fetchMock);
+  render(
+    <MemoryRouter initialEntries={[`/t/${reference}/${task.slug}`]}>
+      <QueryClientProvider client={createTestQueryClient()}>
+        <AuthenticatedApp user={user} onSignOut={vi.fn()} onUserSaved={vi.fn()} />
+      </QueryClientProvider>
+    </MemoryRouter>,
+  );
+
+  expect(await screen.findByDisplayValue("First task")).toBeInTheDocument();
+  expect(fetchMock).toHaveBeenCalledWith(
+    `/api/task-references/${reference}/${task.slug}`,
+    expect.any(Object),
   );
 });
