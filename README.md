@@ -1,5 +1,7 @@
 [RU](README_RU.md)
 
+Affordable hosting for your tracker https://firstvds.ru/?from=1127631
+
 # FreeSelfTrack
 
 **FreeSelfTrack** is a free, self-hosted task tracker for teams and small organizations.
