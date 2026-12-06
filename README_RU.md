@@ -1,3 +1,6 @@
+Не дорогой хостинг для вашего трекера https://firstvds.ru/?from=1127631
+
+
 # FreeSelfTrack
 
 **FreeSelfTrack** — бесплатный self-hosted трекер задач для команд и небольших организаций.
